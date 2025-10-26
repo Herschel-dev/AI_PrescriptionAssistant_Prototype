@@ -1,0 +1,156 @@
+{
+  "drugs": {
+    "aspirin": {
+      "name": "Aspirin",
+      "category": "NSAID",
+      "common_interactions": [
+        {
+          "drug": "warfarin",
+          "severity": "major",
+          "description": "Increased bleeding risk"
+        },
+        {
+          "drug": "ibuprofen",
+          "severity": "moderate",
+          "description": "Reduced effectiveness of aspirin"
+        }
+      ]
+    },
+    "warfarin": {
+      "name": "Warfarin",
+      "category": "Anticoagulant",
+      "common_interactions": [
+        {
+          "drug": "aspirin",
+          "severity": "major",
+          "description": "Increased bleeding risk"
+        },
+        {
+          "drug": "acetaminophen",
+          "severity": "moderate",
+          "description": "May increase bleeding risk"
+        }
+      ]
+    },
+    "ibuprofen": {
+      "name": "Ibuprofen",
+      "category": "NSAID",
+      "common_interactions": [
+        {
+          "drug": "aspirin",
+          "severity": "moderate",
+          "description": "Reduced effectiveness of aspirin"
+        },
+        {
+          "drug": "lithium",
+          "severity": "moderate",
+          "description": "May increase lithium levels"
+        }
+      ]
+    },
+    "acetaminophen": {
+      "name": "Acetaminophen",
+      "category": "Analgesic",
+      "common_interactions": [
+        {
+          "drug": "warfarin",
+          "severity": "moderate",
+          "description": "May increase bleeding risk"
+        }
+      ]
+    },
+    "lithium": {
+      "name": "Lithium",
+      "category": "Mood Stabilizer",
+      "common_interactions": [
+        {
+          "drug": "ibuprofen",
+          "severity": "moderate",
+          "description": "May increase lithium levels"
+        },
+        {
+          "drug": "furosemide",
+          "severity": "major",
+          "description": "May increase lithium toxicity"
+        }
+      ]
+    },
+    "furosemide": {
+      "name": "Furosemide",
+      "category": "Diuretic",
+      "common_interactions": [
+        {
+          "drug": "lithium",
+          "severity": "major",
+          "description": "May increase lithium toxicity"
+        }
+      ]
+    },
+    "metformin": {
+      "name": "Metformin",
+      "category": "Antidiabetic",
+      "common_interactions": [
+        {
+          "drug": "alcohol",
+          "severity": "moderate",
+          "description": "May increase risk of lactic acidosis"
+        }
+      ]
+    },
+    "simvastatin": {
+      "name": "Simvastatin",
+      "category": "Statin",
+      "common_interactions": [
+        {
+          "drug": "grapefruit",
+          "severity": "major",
+          "description": "May increase risk of muscle problems"
+        }
+      ]
+    }
+  },
+  "interactions": [
+    {
+      "drug1": "aspirin",
+      "drug2": "warfarin",
+      "severity": "major",
+      "description": "Increased bleeding risk when taken together"
+    },
+    {
+      "drug1": "aspirin",
+      "drug2": "ibuprofen",
+      "severity": "moderate",
+      "description": "Ibuprofen may reduce the effectiveness of aspirin"
+    },
+    {
+      "drug1": "warfarin",
+      "drug2": "acetaminophen",
+      "severity": "moderate",
+      "description": "May increase bleeding risk"
+    },
+    {
+      "drug1": "ibuprofen",
+      "drug2": "lithium",
+      "severity": "moderate",
+      "description": "May increase lithium levels in blood"
+    },
+    {
+      "drug1": "lithium",
+      "drug2": "furosemide",
+      "severity": "major",
+      "description": "May increase lithium toxicity"
+    },
+    {
+      "drug1": "metformin",
+      "drug2": "alcohol",
+      "severity": "moderate",
+      "description": "May increase risk of lactic acidosis"
+    },
+    {
+      "drug1": "simvastatin",
+      "drug2": "grapefruit",
+      "severity": "major",
+      "description": "May increase risk of muscle problems"
+    }
+  ]
+}
