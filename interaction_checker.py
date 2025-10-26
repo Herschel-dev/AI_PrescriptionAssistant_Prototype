@@ -7,6 +7,8 @@ from typing import List, Dict, Optional
 from utils.ai_models import AIDrugAnalyzer
 from utils.medical_apis import ExternalDataIntegrator
 from utils.auto_updater import AutoUpdater, DatabaseMonitor
+from utils.vector_database import DrugVectorDatabase
+from utils.advanced_ai import AdvancedAIAnalyzer, PatientProfile
 
 class DrugInteractionChecker:
     """
@@ -29,6 +31,8 @@ class DrugInteractionChecker:
         self.external_integrator = ExternalDataIntegrator(drugbank_api_key)
         self.auto_updater = AutoUpdater(drug_db_path, ai_api_key, drugbank_api_key)
         self.db_monitor = DatabaseMonitor(drug_db_path)
+        self.vector_db = DrugVectorDatabase()
+        self.advanced_ai = AdvancedAIAnalyzer(ai_api_key, self.vector_db)
     
     def _load_drug_database(self) -> Dict:
         """
@@ -345,3 +349,133 @@ class DrugInteractionChecker:
     def refresh_database(self):
         """Refresh the database from file (useful after external updates)"""
         self.drug_db = self._load_drug_database()
+        # Also refresh vector database
+        self._update_vector_database()
+    
+    def _update_vector_database(self):
+        """Update vector database with current drug data"""
+        try:
+            # Clear and repopulate vector database
+            self.vector_db.clear_database()
+            self.vector_db.populate_from_json(self.drug_db_path)
+        except Exception as e:
+            print(f"Error updating vector database: {str(e)}")
+    
+    # Advanced AI and Vector Database Methods
+    
+    def create_patient_profile(self, patient_id: str, **kwargs) -> PatientProfile:
+        """
+        Create a new patient profile for personalized recommendations
+        
+        Args:
+            patient_id: Unique patient identifier
+            **kwargs: Patient information (age, weight, conditions, etc.)
+            
+        Returns:
+            PatientProfile object
+        """
+        return self.advanced_ai.create_patient_profile(patient_id, **kwargs)
+    
+    def get_patient_profile(self, patient_id: str) -> Optional[PatientProfile]:
+        """Get patient profile by ID"""
+        return self.advanced_ai.get_patient_profile(patient_id)
+    
+    def analyze_patient_interactions(self, patient_id: str, new_drug: str) -> Dict:
+        """
+        Analyze drug interactions for a specific patient
+        
+        Args:
+            patient_id: Patient identifier
+            new_drug: New drug to analyze
+            
+        Returns:
+            Dictionary with patient-specific analysis
+        """
+        return self.advanced_ai.analyze_patient_interactions(patient_id, new_drug)
+    
+    def suggest_drug_alternatives(self, patient_id: str, problematic_drug: str, reason: str = "") -> List[Dict]:
+        """
+        Suggest alternative drugs for a patient
+        
+        Args:
+            patient_id: Patient identifier
+            problematic_drug: Drug that needs alternatives
+            reason: Reason for needing alternatives
+            
+        Returns:
+            List of alternative drug suggestions
+        """
+        return self.advanced_ai.suggest_drug_alternatives(patient_id, problematic_drug, reason)
+    
+    def get_patient_summary(self, patient_id: str) -> Dict:
+        """
+        Get comprehensive patient summary
+        
+        Args:
+            patient_id: Patient identifier
+            
+        Returns:
+            Dictionary with patient summary
+        """
+        return self.advanced_ai.get_patient_summary(patient_id)
+    
+    def search_similar_drugs(self, query: str, n_results: int = 5) -> List[Dict]:
+        """
+        Search for similar drugs using vector similarity
+        
+        Args:
+            query: Search query
+            n_results: Number of results to return
+            
+        Returns:
+            List of similar drugs with metadata
+        """
+        return self.vector_db.search_similar_drugs(query, n_results)
+    
+    def search_similar_interactions(self, query: str, n_results: int = 5) -> List[Dict]:
+        """
+        Search for similar interactions using vector similarity
+        
+        Args:
+            query: Search query
+            n_results: Number of results to return
+            
+        Returns:
+            List of similar interactions with metadata
+        """
+        return self.vector_db.search_similar_interactions(query, n_results)
+    
+    def find_drug_alternatives(self, drug_name: str, n_results: int = 3) -> List[Dict]:
+        """
+        Find alternative drugs based on vector similarity
+        
+        Args:
+            drug_name: Name of the drug to find alternatives for
+            n_results: Number of alternatives to return
+            
+        Returns:
+            List of alternative drugs
+        """
+        return self.vector_db.find_drug_alternatives(drug_name, n_results)
+    
+    def get_vector_database_stats(self) -> Dict:
+        """
+        Get vector database statistics
+        
+        Returns:
+            Dictionary with vector database statistics
+        """
+        return self.vector_db.get_database_stats()
+    
+    def initialize_vector_database(self) -> bool:
+        """
+        Initialize vector database with current drug data
+        
+        Returns:
+            True if successful
+        """
+        try:
+            return self.vector_db.populate_from_json(self.drug_db_path)
+        except Exception as e:
+            print(f"Error initializing vector database: {str(e)}")
+            return False

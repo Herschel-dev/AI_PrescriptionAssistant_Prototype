@@ -95,7 +95,7 @@ def main():
         st.markdown("• Confidence scoring")
     
     # Main content area with tabs
-    tab1, tab2, tab3 = st.tabs(["💊 Drug Interactions", "🔍 External Data", "📊 Database Stats"])
+    tab1, tab2, tab3, tab4, tab5 = st.tabs(["💊 Drug Interactions", "🔍 External Data", "📊 Database Stats", "🧠 AI Search", "👤 Patient Profiles"])
     
     with tab1:
         col1, col2 = st.columns([1, 1])
@@ -264,6 +264,203 @@ def main():
             st.caption(f"Last analyzed: {db_stats.get('last_analyzed', 'Unknown')}")
         else:
             st.error(f"Error loading database stats: {db_stats['error']}")
+    
+    with tab4:
+        st.header("🧠 AI-Powered Search")
+        
+        col1, col2 = st.columns([1, 1])
+        
+        with col1:
+            st.subheader("Similar Drug Search")
+            
+            # Search for similar drugs
+            drug_query = st.text_input("Search for Similar Drugs", placeholder="e.g., pain medication, blood thinner")
+            
+            if st.button("Find Similar Drugs"):
+                if drug_query:
+                    with st.spinner("Searching for similar drugs..."):
+                        similar_drugs = st.session_state.checker.search_similar_drugs(drug_query, n_results=5)
+                        
+                        if similar_drugs:
+                            st.success(f"Found {len(similar_drugs)} similar drugs:")
+                            for drug in similar_drugs:
+                                with st.expander(f"{drug['name']} (Similarity: {drug.get('similarity_score', 0):.2f})"):
+                                    st.write(f"**Category:** {drug.get('category', 'Unknown')}")
+                                    st.write(f"**Manufacturer:** {drug.get('manufacturer', 'Unknown')}")
+                                    st.write(f"**Data Quality:** {drug.get('data_quality', 'Unknown')}")
+                                    st.write(f"**Confidence:** {drug.get('confidence', 0)}%")
+                        else:
+                            st.warning("No similar drugs found. Try a different search term.")
+                else:
+                    st.warning("Please enter a search query")
+            
+            st.subheader("Drug Alternatives")
+            
+            # Find drug alternatives
+            alternative_drug = st.text_input("Find Alternatives For", placeholder="e.g., Aspirin")
+            
+            if st.button("Find Alternatives"):
+                if alternative_drug:
+                    with st.spinner("Finding alternatives..."):
+                        alternatives = st.session_state.checker.find_drug_alternatives(alternative_drug, n_results=3)
+                        
+                        if alternatives:
+                            st.success(f"Found {len(alternatives)} alternatives for {alternative_drug}:")
+                            for alt in alternatives:
+                                with st.expander(f"{alt['name']} (Similarity: {alt.get('similarity_score', 0):.2f})"):
+                                    st.write(f"**Category:** {alt.get('category', 'Unknown')}")
+                                    st.write(f"**Reason:** {alt.get('reason', 'Similar pharmacological profile')}")
+                        else:
+                            st.warning("No alternatives found. Try a different drug name.")
+                else:
+                    st.warning("Please enter a drug name")
+        
+        with col2:
+            st.subheader("Similar Interaction Search")
+            
+            # Search for similar interactions
+            interaction_query = st.text_input("Search for Similar Interactions", placeholder="e.g., bleeding risk, liver toxicity")
+            
+            if st.button("Find Similar Interactions"):
+                if interaction_query:
+                    with st.spinner("Searching for similar interactions..."):
+                        similar_interactions = st.session_state.checker.search_similar_interactions(interaction_query, n_results=5)
+                        
+                        if similar_interactions:
+                            st.success(f"Found {len(similar_interactions)} similar interactions:")
+                            for interaction in similar_interactions:
+                                severity_color = "🔴" if interaction.get('severity') == 'major' else "🟡" if interaction.get('severity') == 'moderate' else "🟢"
+                                with st.expander(f"{severity_color} {interaction['drug1']} + {interaction['drug2']} (Similarity: {interaction.get('similarity_score', 0):.2f})"):
+                                    st.write(f"**Severity:** {interaction.get('severity', 'Unknown')}")
+                                    st.write(f"**Description:** {interaction.get('description', 'No description')}")
+                                    st.write(f"**Confidence:** {interaction.get('confidence', 0)}%")
+                        else:
+                            st.warning("No similar interactions found. Try a different search term.")
+                else:
+                    st.warning("Please enter a search query")
+            
+            st.subheader("Vector Database Stats")
+            
+            # Vector database statistics
+            if st.button("Get Vector DB Stats"):
+                with st.spinner("Loading vector database statistics..."):
+                    vector_stats = st.session_state.checker.get_vector_database_stats()
+                    
+                    if 'error' not in vector_stats:
+                        col_a, col_b = st.columns(2)
+                        
+                        with col_a:
+                            st.metric("Drug Embeddings", vector_stats.get('total_drugs', 0))
+                            st.metric("Interaction Embeddings", vector_stats.get('total_interactions', 0))
+                        
+                        with col_b:
+                            st.metric("Patient Profiles", vector_stats.get('total_patient_profiles', 0))
+                            st.write(f"**Model:** {vector_stats.get('embedding_model', 'Unknown')}")
+                        
+                        st.caption(f"Last analyzed: {vector_stats.get('last_analyzed', 'Unknown')}")
+                    else:
+                        st.error(f"Error loading vector database stats: {vector_stats['error']}")
+    
+    with tab5:
+        st.header("👤 Patient Profiles")
+        
+        col1, col2 = st.columns([1, 1])
+        
+        with col1:
+            st.subheader("Create Patient Profile")
+            
+            # Patient profile creation
+            with st.form("patient_profile_form"):
+                patient_id = st.text_input("Patient ID", placeholder="e.g., P001")
+                age = st.number_input("Age", min_value=0, max_value=120, value=None)
+                weight = st.number_input("Weight (kg)", min_value=0.0, value=None)
+                conditions = st.text_area("Medical Conditions (one per line)", placeholder="e.g.,\nDiabetes\nHypertension")
+                allergies = st.text_area("Allergies (one per line)", placeholder="e.g.,\nPenicillin\nShellfish")
+                current_meds = st.text_area("Current Medications (one per line)", placeholder="e.g.,\nMetformin\nLisinopril")
+                
+                if st.form_submit_button("Create Profile"):
+                    if patient_id:
+                        # Parse text areas
+                        conditions_list = [c.strip() for c in conditions.split('\n') if c.strip()] if conditions else []
+                        allergies_list = [a.strip() for a in allergies.split('\n') if a.strip()] if allergies else []
+                        meds_list = [m.strip() for m in current_meds.split('\n') if m.strip()] if current_meds else []
+                        
+                        # Create profile
+                        profile = st.session_state.checker.create_patient_profile(
+                            patient_id=patient_id,
+                            age=age if age else None,
+                            weight=weight if weight else None,
+                            conditions=conditions_list,
+                            allergies=allergies_list,
+                            current_medications=meds_list
+                        )
+                        
+                        st.success(f"✅ Created profile for patient {patient_id}")
+                        st.rerun()
+                    else:
+                        st.warning("Please enter a patient ID")
+        
+        with col2:
+            st.subheader("Patient Analysis")
+            
+            # Patient selection
+            patient_id_analysis = st.text_input("Patient ID for Analysis", placeholder="e.g., P001")
+            new_drug_analysis = st.text_input("New Drug to Analyze", placeholder="e.g., Warfarin")
+            
+            if st.button("Analyze Patient Interactions"):
+                if patient_id_analysis and new_drug_analysis:
+                    with st.spinner("Analyzing patient interactions..."):
+                        analysis = st.session_state.checker.analyze_patient_interactions(patient_id_analysis, new_drug_analysis)
+                        
+                        if 'error' not in analysis:
+                            st.success(f"✅ Analysis complete for patient {patient_id_analysis}")
+                            
+                            # Display analysis
+                            st.write(f"**New Drug:** {analysis['new_drug']}")
+                            st.write(f"**Current Medications:** {', '.join(analysis['current_medications']) if analysis['current_medications'] else 'None'}")
+                            st.write(f"**Interactions Found:** {len(analysis['interactions'])}")
+                            
+                            # Show interactions
+                            if analysis['interactions']:
+                                st.subheader("Patient-Specific Interactions:")
+                                for interaction in analysis['interactions']:
+                                    severity_color = "🔴" if interaction.get('severity') == 'major' else "🟡" if interaction.get('severity') == 'moderate' else "🟢"
+                                    with st.expander(f"{severity_color} {interaction['drug1']} + {interaction['drug2']}"):
+                                        st.write(interaction.get('patient_specific_analysis', 'No analysis available'))
+                            
+                            # Show AI recommendations
+                            if analysis.get('ai_recommendations'):
+                                st.subheader("AI Recommendations:")
+                                st.write(analysis['ai_recommendations'])
+                        else:
+                            st.error(f"❌ {analysis['error']}")
+                else:
+                    st.warning("Please enter both patient ID and new drug")
+            
+            st.subheader("Drug Alternatives for Patient")
+            
+            # Patient alternatives
+            patient_id_alt = st.text_input("Patient ID", key="alt_patient", placeholder="e.g., P001")
+            problematic_drug = st.text_input("Problematic Drug", placeholder="e.g., Aspirin")
+            reason = st.text_input("Reason for Alternative", placeholder="e.g., Allergy, Interaction")
+            
+            if st.button("Get Patient Alternatives"):
+                if patient_id_alt and problematic_drug:
+                    with st.spinner("Finding patient-specific alternatives..."):
+                        alternatives = st.session_state.checker.suggest_drug_alternatives(patient_id_alt, problematic_drug, reason)
+                        
+                        if alternatives:
+                            st.success(f"Found {len(alternatives)} alternatives for {problematic_drug}:")
+                            for alt in alternatives:
+                                with st.expander(f"{alt['name']}"):
+                                    st.write(f"**Source:** {alt.get('source', 'Unknown')}")
+                                    st.write(f"**Reason:** {alt.get('reason', 'No reason provided')}")
+                                    if alt.get('description'):
+                                        st.write(f"**Description:** {alt['description']}")
+                        else:
+                            st.warning("No alternatives found for this patient.")
+                else:
+                    st.warning("Please enter patient ID and problematic drug")
     
     # Footer
     st.markdown("---")
