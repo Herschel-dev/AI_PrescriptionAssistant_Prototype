@@ -19,7 +19,7 @@ def main():
     if 'checker' not in st.session_state:
         st.session_state.checker = DrugInteractionChecker()
     
-    # Sidebar for drug input
+    # Sidebar for drug input and AI configuration
     with st.sidebar:
         st.header("Add Medications")
         
@@ -34,6 +34,44 @@ def main():
                     st.session_state.checker.add_drug(drug_name, dosage, frequency)
                     st.success(f"Added {drug_name}")
                     st.rerun()
+        
+        st.markdown("---")
+        st.header("🤖 AI Configuration")
+        
+        # API Key input (optional)
+        api_key = st.text_input(
+            "API Key (Optional)", 
+            type="password", 
+            help="Enter Hugging Face API key for AI analysis"
+        )
+        
+        if api_key and api_key != st.session_state.get('api_key', ''):
+            st.session_state.api_key = api_key
+            st.session_state.checker = DrugInteractionChecker(ai_api_key=api_key)
+            st.success("API key updated!")
+        
+        # API Setup Instructions
+        with st.expander("🔑 How to Get API Key"):
+            st.markdown("""
+            **Free Hugging Face API Key:**
+            1. Go to [huggingface.co](https://huggingface.co)
+            2. Sign up for free account
+            3. Go to [Settings > Access Tokens](https://huggingface.co/settings/tokens)
+            4. Create new token
+            5. Copy and paste above
+            
+            **Without API Key:**
+            - Basic fallback analysis available
+            - Limited AI features
+            - May have rate limits
+            """)
+        
+        # AI Features
+        st.markdown("**AI Features:**")
+        st.markdown("• Drug interaction analysis")
+        st.markdown("• Medical explanations")
+        st.markdown("• Alternative suggestions")
+        st.markdown("• Confidence scoring")
     
     # Main content area
     col1, col2 = st.columns([1, 1])
@@ -54,14 +92,31 @@ def main():
     with col2:
         st.header("Interaction Check")
         
+        # AI Analysis toggle
+        use_ai = st.checkbox("🤖 Enable AI Analysis", value=True, help="Get detailed AI explanations of drug interactions")
+        
         if st.button("Check Interactions", type="primary"):
             if st.session_state.checker.current_drugs:
-                interactions = st.session_state.checker.check_interactions()
+                if use_ai:
+                    # Use AI-enhanced interaction checking
+                    interactions = st.session_state.checker.check_interactions_with_ai()
+                else:
+                    # Use basic interaction checking
+                    interactions = st.session_state.checker.check_interactions()
                 
                 if interactions:
                     st.warning("⚠️ Potential Interactions Found:")
                     for interaction in interactions:
-                        st.error(f"**{interaction['drug1']}** + **{interaction['drug2']}**: {interaction['severity']} - {interaction['description']}")
+                        # Display basic interaction info
+                        severity_color = "🔴" if interaction['severity'] == 'major' else "🟡"
+                        st.error(f"{severity_color} **{interaction['drug1']}** + **{interaction['drug2']}**: {interaction['severity']} - {interaction['description']}")
+                        
+                        # Display AI analysis if available
+                        if use_ai and 'ai_analysis' in interaction:
+                            with st.expander(f"🤖 AI Analysis for {interaction['drug1']} + {interaction['drug2']}"):
+                                st.write(interaction['ai_analysis'])
+                                confidence = interaction.get('ai_confidence', 0)
+                                st.caption(f"Confidence: {confidence:.1%} | Model: {interaction.get('ai_model', 'Unknown')}")
                 else:
                     st.success("✅ No significant interactions found!")
             else:

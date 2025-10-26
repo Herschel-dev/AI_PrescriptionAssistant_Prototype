@@ -4,22 +4,25 @@
 import json
 import os
 from typing import List, Dict, Optional
+from utils.ai_models import AIDrugAnalyzer
 
 class DrugInteractionChecker:
     """
     Core class for managing drug interactions and prescription checking.
     """
     
-    def __init__(self, drug_db_path: str = "drug_db.json"):
+    def __init__(self, drug_db_path: str = "drug_db.json", ai_api_key: str = None):
         """
-        Initialize the interaction checker with drug database.
+        Initialize the interaction checker with drug database and AI integration.
         
         Args:
             drug_db_path: Path to the drug database JSON file
+            ai_api_key: API key for AI services (optional)
         """
         self.drug_db_path = drug_db_path
         self.drug_db = self._load_drug_database()
         self.current_drugs = []
+        self.ai_analyzer = AIDrugAnalyzer(api_key=ai_api_key)
     
     def _load_drug_database(self) -> Dict:
         """
@@ -170,3 +173,71 @@ class DrugInteractionChecker:
             "drugs": self.current_drugs,
             "interactions": interactions
         }
+    
+    def get_ai_analysis(self, drug1: str, drug2: str, interaction_data: Dict) -> Dict:
+        """
+        Get AI-powered analysis of a drug interaction.
+        
+        Args:
+            drug1: First drug name
+            drug2: Second drug name
+            interaction_data: Known interaction information
+            
+        Returns:
+            Dictionary with AI analysis results
+        """
+        return self.ai_analyzer.analyze_interaction(drug1, drug2, interaction_data)
+    
+    def get_ai_drug_info(self, drug_name: str) -> str:
+        """
+        Get AI-generated information about a drug.
+        
+        Args:
+            drug_name: Name of the drug
+            
+        Returns:
+            AI-generated drug information
+        """
+        return self.ai_analyzer.medllama.get_drug_info(drug_name)
+    
+    def get_ai_alternatives(self, problematic_drugs: List[str], condition: str = "") -> str:
+        """
+        Get AI-suggested alternative medications.
+        
+        Args:
+            problematic_drugs: List of drugs causing interactions
+            condition: Medical condition being treated
+            
+        Returns:
+            AI-generated alternative suggestions
+        """
+        return self.ai_analyzer.medllama.suggest_alternatives(problematic_drugs, condition)
+    
+    def check_interactions_with_ai(self) -> List[Dict]:
+        """
+        Check for interactions and enhance with AI analysis.
+        
+        Returns:
+            List of interaction dictionaries with AI analysis
+        """
+        interactions = self.check_interactions()
+        enhanced_interactions = []
+        
+        for interaction in interactions:
+            # Get AI analysis for each interaction
+            ai_analysis = self.get_ai_analysis(
+                interaction['drug1'], 
+                interaction['drug2'], 
+                interaction
+            )
+            
+            # Combine original interaction data with AI analysis
+            enhanced_interaction = {
+                **interaction,
+                'ai_analysis': ai_analysis['ai_analysis'],
+                'ai_confidence': ai_analysis['confidence'],
+                'ai_model': ai_analysis['model']
+            }
+            enhanced_interactions.append(enhanced_interaction)
+        
+        return enhanced_interactions
