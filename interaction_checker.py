@@ -5,24 +5,30 @@ import json
 import os
 from typing import List, Dict, Optional
 from utils.ai_models import AIDrugAnalyzer
+from utils.medical_apis import ExternalDataIntegrator
+from utils.auto_updater import AutoUpdater, DatabaseMonitor
 
 class DrugInteractionChecker:
     """
     Core class for managing drug interactions and prescription checking.
     """
     
-    def __init__(self, drug_db_path: str = "drug_db.json", ai_api_key: str = None):
+    def __init__(self, drug_db_path: str = "drug_db.json", ai_api_key: str = None, drugbank_api_key: str = None):
         """
-        Initialize the interaction checker with drug database and AI integration.
+        Initialize the interaction checker with drug database, AI integration, and external data sources.
         
         Args:
             drug_db_path: Path to the drug database JSON file
             ai_api_key: API key for AI services (optional)
+            drugbank_api_key: API key for DrugBank (optional)
         """
         self.drug_db_path = drug_db_path
         self.drug_db = self._load_drug_database()
         self.current_drugs = []
         self.ai_analyzer = AIDrugAnalyzer(api_key=ai_api_key)
+        self.external_integrator = ExternalDataIntegrator(drugbank_api_key)
+        self.auto_updater = AutoUpdater(drug_db_path, ai_api_key, drugbank_api_key)
+        self.db_monitor = DatabaseMonitor(drug_db_path)
     
     def _load_drug_database(self) -> Dict:
         """
@@ -241,3 +247,101 @@ class DrugInteractionChecker:
             enhanced_interactions.append(enhanced_interaction)
         
         return enhanced_interactions
+    
+    def search_external_drug(self, drug_name: str) -> Dict:
+        """
+        Search for a drug in external sources and add to database
+        
+        Args:
+            drug_name: Name of the drug to search for
+            
+        Returns:
+            Dictionary with search results
+        """
+        return self.auto_updater.search_and_add_drug(drug_name)
+    
+    def get_database_stats(self) -> Dict:
+        """
+        Get database statistics and health metrics
+        
+        Returns:
+            Dictionary with database statistics
+        """
+        return self.db_monitor.get_database_stats()
+    
+    def start_auto_update(self, interval_hours: int = 1) -> bool:
+        """
+        Start automatic database updates
+        
+        Args:
+            interval_hours: Update interval in hours
+            
+        Returns:
+            True if auto-update started successfully
+        """
+        return self.auto_updater.start_auto_update(interval_hours)
+    
+    def stop_auto_update(self):
+        """Stop automatic database updates"""
+        self.auto_updater.stop_auto_update()
+    
+    def get_update_status(self) -> Dict:
+        """
+        Get current update status and statistics
+        
+        Returns:
+            Dictionary with update status information
+        """
+        return self.auto_updater.get_update_status()
+    
+    def manual_update_drug(self, drug_name: str) -> bool:
+        """
+        Manually update a specific drug from external sources
+        
+        Args:
+            drug_name: Name of the drug to update
+            
+        Returns:
+            True if update successful
+        """
+        return self.auto_updater.manual_update_drug(drug_name)
+    
+    def check_missing_drugs(self, drug_list: List[str]) -> List[str]:
+        """
+        Find drugs that are not in the database
+        
+        Args:
+            drug_list: List of drug names to check
+            
+        Returns:
+            List of drugs not found in database
+        """
+        return self.db_monitor.find_missing_drugs(drug_list)
+    
+    def get_external_drug_info(self, drug_name: str) -> Dict:
+        """
+        Get comprehensive drug information from external sources
+        
+        Args:
+            drug_name: Name of the drug
+            
+        Returns:
+            Dictionary with comprehensive drug information
+        """
+        return self.external_integrator.get_comprehensive_drug_info(drug_name)
+    
+    def validate_drug_name(self, drug_name: str) -> tuple:
+        """
+        Validate drug name against external sources
+        
+        Args:
+            drug_name: Name of the drug to validate
+            
+        Returns:
+            Tuple of (is_valid, standardized_name)
+        """
+        return self.external_integrator.validate_drug_name(drug_name)
+    
+    def refresh_database(self):
+        """Refresh the database from file (useful after external updates)"""
+        self.drug_db = self._load_drug_database()
